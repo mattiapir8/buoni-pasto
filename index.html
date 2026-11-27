@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buoni Pasto</title>
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="Registro personale dei buoni pasto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Buoni Pasto">
+<style>
+:root{
+  --bg:#f4f7f6; --card:#ffffff; --ink:#14201e; --muted:#5d6f6b; --line:#dbe5e2;
+  --brand:#0f766e; --brand-ink:#ffffff; --use:#b4472f; --load:#0f766e; --warn:#8a5a00;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1514; --card:#172220; --ink:#e8f1ef; --muted:#93a8a3; --line:#27403c;
+    --brand:#2bb3a6; --brand-ink:#04201d; --use:#f08a72; --load:#4fd1c3; --warn:#e0b45a; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));min-height:100vh}
+main{max-width:520px;margin:0 auto;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h1{font-size:15px;margin:0;font-weight:600;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.saldo{display:flex;align-items:baseline;gap:10px;margin-top:4px}
+.saldo b{font-size:64px;line-height:1;font-variant-numeric:tabular-nums}
+.saldo span{color:var(--muted)}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;border-radius:12px;padding:14px;font-weight:600;cursor:pointer;background:var(--brand);color:var(--brand-ink)}
+button.sec{background:transparent;border:1px solid var(--line);color:var(--ink)}
+button.use{background:var(--use);color:#fff}
+button:disabled{opacity:.55}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.seg button.u[aria-pressed="true"]{background:var(--use);color:#fff;border-color:var(--use)}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+.q{font-weight:700;font-size:20px;min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
+.q.neg{color:var(--use)} .q.pos{color:var(--load)}
+.d{font-size:14px;overflow-wrap:anywhere}
+.m{font-size:12px;color:var(--muted)}
+.x{background:transparent;color:var(--muted);padding:8px 10px;border:1px solid var(--line);font-weight:500;font-size:13px}
+.x.sure{background:var(--use);color:#fff;border-color:var(--use)}
+.banner{font-size:13px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.err{color:var(--use);font-size:14px;min-height:20px;margin:8px 0 0}
+.hidden{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top button{padding:8px 12px;font-size:13px}
+.empty{color:var(--muted);text-align:center;padding:14px 0}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- LOGIN -->
+  <section id="login" class="card hidden">
+    <h1>Buoni Pasto</h1>
+    <form id="loginForm" autocomplete="on">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <p id="loginErr" class="err" role="alert"></p>
+      <button type="submit" style="width:100%">Accedi</button>
+    </form>
+  </section>
+
+  <!-- APP -->
+  <div id="app" class="hidden" style="display:grid;gap:14px">
+
+    <section class="card">
+      <div class="top">
+        <h1>Buoni disponibili</h1>
+        <button class="sec" id="logout" type="button">Esci</button>
+      </div>
+      <div class="saldo"><b id="saldo">–</b><span id="sync"></span></div>
+      <div id="banner" class="banner hidden" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card">
+      <button class="use" id="quick" type="button" style="width:100%;font-size:18px;padding:18px">− Usa 1 buono adesso</button>
+    </section>
+
+    <section class="card">
+      <h1>Nuovo movimento</h1>
+      <form id="form">
+        <div class="seg" style="margin-top:10px">
+          <button type="button" class="u" id="tUse" aria-pressed="true">Uso</button>
+          <button type="button" id="tLoad" aria-pressed="false">Ricarica</button>
+        </div>
+        <label for="qta">Quantità</label>
+        <input id="qta" type="number" inputmode="numeric" min="1" step="1" value="1" required>
+        <label for="desc">Descrizione</label>
+        <input id="desc" type="text" maxlength="120" placeholder="es. pranzo mensa">
+        <label for="comm">Commento (opzionale)</label>
+        <textarea id="comm" rows="2" maxlength="300"></textarea>
+        <label for="when">Data e ora</label>
+        <input id="when" type="datetime-local" required>
+        <p id="formErr" class="err" role="alert"></p>
+        <button type="submit" id="save" style="width:100%">Registra</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="top">
+        <h1>Storico</h1>
+        <button class="sec" id="csv" type="button">Esporta CSV</button>
+      </div>
+      <ul id="list" style="margin-top:6px"></ul>
+    </section>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+"use strict";
+const SUPABASE_URL = "https://mcnjziwmovredbyzeaer.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jbmp6aXdtb3ZyZWRieXplYWVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NzkwNzUsImV4cCI6MjExMTM1NTA3NX0.O1tW5xjpUVhiONKO2sBgh8Vrw3WSvHOyn_d3zLYpep4";
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+let sb = null;
+try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e){ /* offline al primo avvio: SDK non caricato */ }
+
+let rows    = store.get("rows", []);      // movimenti noti dal server
+let pending = store.get("pending", []);   // movimenti in coda (offline)
+let deleted = store.get("deleted", []);   // id da cancellare appena online
+let tipo = "use";
+let armedId = null;
+
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+  : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==="x"?r:(r&3|8)).toString(16); }));
+
+function localInputValue(d){
+  const p = n => String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function resetWhen(){ $("when").value = localInputValue(new Date()); }
+
+function all(){
+  const gone = new Set(deleted);
+  const m = new Map();
+  rows.forEach(r => m.set(r.id, r));
+  pending.forEach(r => m.set(r.id, { ...r, _pending:true }));
+  return [...m.values()].filter(r => !gone.has(r.id))
+    .sort((a,b) => new Date(b.data_ora) - new Date(a.data_ora));
+}
+
+function render(){
+  const list = all();
+  const saldo = list.reduce((s,r) => s + r.quantita, 0);
+  $("saldo").textContent = saldo;
+  $("saldo").style.color = saldo <= 0 ? "var(--use)" : "";
+  const n = pending.length + deleted.length;
+  const b = $("banner");
+  if (n){ b.textContent = `${n} ${n===1?"modifica in attesa":"modifiche in attesa"} di sincronizzazione`; b.classList.remove("hidden"); }
+  else b.classList.add("hidden");
+
+  const ul = $("list"); ul.textContent = "";
+  if (!list.length){ const e = document.createElement("div"); e.className="empty"; e.textContent="Nessun movimento"; ul.append(e); return; }
+  const fmt = new Intl.DateTimeFormat("it-IT",{weekday:"short",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  list.slice(0,100).forEach(r => {
+    const li = document.createElement("li");
+    const q = document.createElement("div"); q.className = "q " + (r.quantita<0?"neg":"pos");
+    q.textContent = (r.quantita>0?"+":"") + r.quantita;
+    const mid = document.createElement("div");
+    const d = document.createElement("div"); d.className="d"; d.textContent = r.descrizione || (r.quantita>0?"Ricarica":"Buono usato");
+    const m = document.createElement("div"); m.className="m";
+    m.textContent = fmt.format(new Date(r.data_ora)) + (r.commento ? " · " + r.commento : "") + (r._pending ? " · ⏳" : "");
+    mid.append(d, m);
+    const x = document.createElement("button"); x.type="button"; x.className="x";
+    x.textContent = armedId===r.id ? "Sicuro?" : "Elimina";
+    if (armedId===r.id) x.classList.add("sure");
+    x.addEventListener("click", () => {
+      if (armedId !== r.id){ armedId = r.id; render(); setTimeout(()=>{ if(armedId===r.id){ armedId=null; render(); } }, 4000); return; }
+      armedId = null; removeRow(r.id);
+    });
+    li.append(q, mid, x); ul.append(li);
+  });
+}
+
+function setSync(txt){ $("sync").textContent = txt || ""; }
+
+async function sync(){
+  if (!sb || !navigator.onLine) { render(); return; }
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) return;
+  try{
+    setSync("sincronizzo…");
+    // 1) invia i movimenti in coda (id generato dal client: il reinvio non crea doppioni)
+    if (pending.length){
+      const batch = pending.map(({_pending, ...r}) => r);
+      const { error } = await sb.from("movimenti").upsert(batch, { onConflict:"id", ignoreDuplicates:true });
+      if (error) throw error;
+      pending = []; store.set("pending", pending);
+    }
+    // 2) cancellazioni in coda
+    if (deleted.length){
+      const { error } = await sb.from("movimenti").delete().in("id", deleted);
+      if (error) throw error;
+      deleted = []; store.set("deleted", deleted);
+    }
+    // 3) scarica lo stato aggiornato
+    const { data, error } = await sb.from("movimenti")
+      .select("id,data_ora,quantita,descrizione,commento").order("data_ora",{ascending:false});
+    if (error) throw error;
+    rows = data; store.set("rows", rows);
+    setSync("");
+  }catch(e){
+    setSync("offline");
+    console.warn("sync", e);
+  }
+  render();
+}
+
+async function addRow({quantita, descrizione, commento, data_ora}){
+  const r = { id: uuid(), quantita, descrizione: descrizione||null, commento: commento||null, data_ora };
+  pending.push(r); store.set("pending", pending);
+  render();
+  sync();
+}
+function removeRow(id){
+  const p = pending.findIndex(r => r.id===id);
+  if (p >= 0){ pending.splice(p,1); store.set("pending", pending); }
+  else { deleted.push(id); store.set("deleted", deleted); }
+  render(); sync();
+}
+
+/* ---- UI ---- */
+function setTipo(t){
+  tipo = t;
+  $("tUse").setAttribute("aria-pressed", t==="use");
+  $("tLoad").setAttribute("aria-pressed", t==="load");
+  $("qta").value = t==="load" ? 50 : 1;
+}
+$("tUse").addEventListener("click", () => setTipo("use"));
+$("tLoad").addEventListener("click", () => setTipo("load"));
+
+$("quick").addEventListener("click", () => {
+  addRow({ quantita:-1, descrizione:"", commento:"", data_ora:new Date().toISOString() });
+});
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  $("formErr").textContent = "";
+  const n = parseInt($("qta").value, 10);
+  if (!Number.isInteger(n) || n < 1){ $("formErr").textContent = "Inserisci una quantità valida."; return; }
+  const when = new Date($("when").value);
+  if (isNaN(when)){ $("formErr").textContent = "Data non valida."; return; }
+  addRow({
+    quantita: tipo==="use" ? -n : n,
+    descrizione: $("desc").value.trim(),
+    commento: $("comm").value.trim(),
+    data_ora: when.toISOString()
+  });
+  $("desc").value = ""; $("comm").value = ""; setTipo("use"); resetWhen();
+});
+
+$("csv").addEventListener("click", () => {
+  const esc = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
+  const lines = ["data_ora;quantita;descrizione;commento"]
+    .concat(all().slice().reverse().map(r => [r.data_ora, r.quantita, esc(r.descrizione), esc(r.commento)].join(";")));
+  const blob = new Blob(["﻿" + lines.join("\n")], { type:"text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "buoni-pasto-" + new Date().toISOString().slice(0,10) + ".csv";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+/* ---- Login ---- */
+function show(loggedIn){
+  $("login").classList.toggle("hidden", loggedIn);
+  $("app").classList.toggle("hidden", !loggedIn);
+}
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("loginErr").textContent = "";
+  if (!sb){ $("loginErr").textContent = "Serve la connessione per il primo accesso."; return; }
+  const { error } = await sb.auth.signInWithPassword({ email:$("email").value.trim(), password:$("password").value });
+  if (error){ $("loginErr").textContent = "Email o password non corrette."; return; }
+  show(true); resetWhen(); render(); sync();
+});
+$("logout").addEventListener("click", async () => {
+  if (pending.length || deleted.length){
+    $("banner").textContent = "Ci sono modifiche non sincronizzate: collegati a internet prima di uscire.";
+    $("banner").classList.remove("hidden"); return;
+  }
+  try{ await sb.auth.signOut(); }catch(e){}
+  rows = []; store.set("rows", rows); show(false);
+});
+
+/* ---- Avvio ---- */
+(async function init(){
+  resetWhen(); setTipo("use");
+  let session = null;
+  if (sb){ try{ session = (await sb.auth.getSession()).data.session; }catch(e){} }
+  show(!!session); render();
+  if (session) sync();
+  window.addEventListener("online", sync);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden){ resetWhen(); sync(); } });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
