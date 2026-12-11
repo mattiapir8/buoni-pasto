@@ -117,7 +117,14 @@ li:first-child{border-top:0}
         <h1>Storico</h1>
         <button class="sec" id="csv" type="button">Esporta CSV</button>
       </div>
+      <div class="seg" style="margin-top:12px;grid-template-columns:repeat(3,1fr)" id="filtri">
+        <button type="button" data-f="all" aria-pressed="true">Tutti</button>
+        <button type="button" data-f="load" aria-pressed="false">Acquisti</button>
+        <button type="button" data-f="use" aria-pressed="false">Utilizzi</button>
+      </div>
+      <div class="m" id="conteggio" style="margin-top:10px"></div>
       <ul id="list" style="margin-top:6px"></ul>
+      <button class="sec hidden" id="more" type="button" style="width:100%;margin-top:10px">Mostra altri</button>
     </section>
 
   </div>
@@ -143,6 +150,9 @@ let pending = store.get("pending", []);   // movimenti in coda (offline)
 let deleted = store.get("deleted", []);   // id da cancellare appena online
 let tipo = "use";
 let armedId = null;
+let filtro = "all";            // all | load | use
+const PAGINA = 50;
+let limite = PAGINA;
 
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
   : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==="x"?r:(r&3|8)).toString(16); }));
@@ -172,15 +182,23 @@ function render(){
   if (n){ b.textContent = `${n} ${n===1?"modifica in attesa":"modifiche in attesa"} di sincronizzazione`; b.classList.remove("hidden"); }
   else b.classList.add("hidden");
 
+  document.querySelectorAll("#filtri button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === filtro));
+  const visibili = list.filter(r => filtro==="all" || (filtro==="load" ? r.quantita>0 : r.quantita<0));
+  const totFiltro = visibili.reduce((s,r) => s + r.quantita, 0);
+  $("conteggio").textContent = filtro==="all" ? `${visibili.length} movimenti`
+    : `${visibili.length} ${filtro==="load"?"acquisti":"utilizzi"} · totale ${totFiltro>0?"+":""}${totFiltro}`;
+  $("more").classList.toggle("hidden", visibili.length <= limite);
+  $("more").textContent = `Mostra altri (${Math.max(0, visibili.length - limite)} rimanenti)`;
+
   const ul = $("list"); ul.textContent = "";
-  if (!list.length){ const e = document.createElement("div"); e.className="empty"; e.textContent="Nessun movimento"; ul.append(e); return; }
+  if (!visibili.length){ const e = document.createElement("div"); e.className="empty"; e.textContent="Nessun movimento"; ul.append(e); return; }
   const fmt = new Intl.DateTimeFormat("it-IT",{weekday:"short",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
-  list.slice(0,100).forEach(r => {
+  visibili.slice(0,limite).forEach(r => {
     const li = document.createElement("li");
     const q = document.createElement("div"); q.className = "q " + (r.quantita<0?"neg":"pos");
     q.textContent = (r.quantita>0?"+":"") + r.quantita;
     const mid = document.createElement("div");
-    const d = document.createElement("div"); d.className="d"; d.textContent = r.descrizione || (r.quantita>0?"Ricarica":"Buono usato");
+    const d = document.createElement("div"); d.className="d"; d.textContent = r.descrizione || (r.quantita>0?"Acquisto":"Buono usato");
     const m = document.createElement("div"); m.className="m";
     m.textContent = fmt.format(new Date(r.data_ora)) + (r.commento ? " · " + r.commento : "") + (r._pending ? " · ⏳" : "");
     mid.append(d, m);
@@ -251,6 +269,11 @@ function setTipo(t){
 }
 $("tUse").addEventListener("click", () => setTipo("use"));
 $("tLoad").addEventListener("click", () => setTipo("load"));
+
+document.querySelectorAll("#filtri button").forEach(b => b.addEventListener("click", () => {
+  filtro = b.dataset.f; limite = PAGINA; render();
+}));
+$("more").addEventListener("click", () => { limite += PAGINA; render(); });
 
 $("quick").addEventListener("click", () => {
   addRow({ quantita:-1, descrizione:"", commento:"", data_ora:new Date().toISOString() });

@@ -1,6 +1,6 @@
 // Service worker: l'app si apre anche senza rete.
 // Le chiamate a Supabase non vengono mai messe in cache.
-const CACHE = "buoni-pasto-v1";
+const CACHE = "buoni-pasto-v2";
 const SDK = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
