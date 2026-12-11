@@ -187,6 +187,7 @@ function render(){
   const totFiltro = visibili.reduce((s,r) => s + r.quantita, 0);
   $("conteggio").textContent = filtro==="all" ? `${visibili.length} movimenti`
     : `${visibili.length} ${filtro==="load"?"acquisti":"utilizzi"} · totale ${totFiltro>0?"+":""}${totFiltro}`;
+  $("csv").textContent = `Esporta CSV (${visibili.length})`;
   $("more").classList.toggle("hidden", visibili.length <= limite);
   $("more").textContent = `Mostra altri (${Math.max(0, visibili.length - limite)} rimanenti)`;
 
@@ -295,14 +296,25 @@ $("form").addEventListener("submit", e => {
   $("desc").value = ""; $("comm").value = ""; setTipo("use"); resetWhen();
 });
 
+function vista(){
+  return all().filter(r => filtro==="all" || (filtro==="load" ? r.quantita>0 : r.quantita<0));
+}
+const dataIt = iso => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"})
+    .formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}:${p.second}`;
+};
+
+// Esporta TUTTI i movimenti del filtro attivo (non solo quelli già mostrati)
 $("csv").addEventListener("click", () => {
   const esc = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
-  const lines = ["data_ora;quantita;descrizione;commento"]
-    .concat(all().slice().reverse().map(r => [r.data_ora, r.quantita, esc(r.descrizione), esc(r.commento)].join(";")));
+  const lines = ["data e ora;quantita;descrizione;commento"]
+    .concat(vista().slice().reverse().map(r => [dataIt(r.data_ora), r.quantita, esc(r.descrizione), esc(r.commento)].join(";")));
   const blob = new Blob(["﻿" + lines.join("\n")], { type:"text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "buoni-pasto-" + new Date().toISOString().slice(0,10) + ".csv";
+  const nome = { all:"tutti", load:"acquisti", use:"utilizzi" }[filtro];
+  a.download = `buoni-pasto-${nome}-` + new Date().toISOString().slice(0,10) + ".csv";
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
