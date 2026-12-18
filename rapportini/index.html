@@ -28,7 +28,7 @@ small{color:#5a6779}
 @media(max-width:900px){body.phone main{padding:10px}body.phone #pvw{display:none}body.showpv #pvw{display:block;position:fixed;inset:58px 0 0 0;z-index:15;background:#fff;max-height:none;padding:8px;top:58px}body.showpv #form{display:none}body.phone #preview{height:80vh;position:static}
 body.phone header{padding:8px 10px;gap:6px}body.phone #pill{flex-basis:100%;max-width:none}body.phone #example,body.phone #reset,body.phone #print,body.phone #save,body.phone #loadLbl{display:none!important}
 body.phone input[type=text],body.phone input[type=date],body.phone textarea,body.phone .tsel select{font-size:16px}body.phone .times{grid-template-columns:repeat(2,1fr)}body.phone .tsel select{padding:9px 4px}body.phone textarea{min-height:110px}}
-.mobonly{display:none}@media(max-width:900px){body.phone .mobonly{display:inline-block}}
+#pvClose{display:none}body.showpv #pvClose{display:block;position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:30;background:#0046d2;color:#fff;border:0;border-radius:24px;padding:12px 18px;font:600 15px system-ui;box-shadow:0 3px 12px rgba(0,0,0,.35)}.mobonly{display:none}@media(max-width:900px){body.phone .mobonly{display:inline-block}}
 .rmDay{margin-left:auto;font-size:12px;padding:2px 8px}.day h3{display:flex;align-items:center;gap:10px}.mic{display:none;padding:2px 9px}body.dict .mic{display:inline-block}.sugg{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.sg{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid #c7d7fe;background:#eef3ff;color:#1d3fa8;cursor:pointer}
 .chip{font-size:12px;border-radius:999px;padding:2px 9px;display:inline-block}.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 </style></head><body>
@@ -70,6 +70,7 @@ body.phone input[type=text],body.phone input[type=date],body.phone textarea,body
 <canvas id="sigPad" width="900" height="180" style="width:100%;aspect-ratio:5/1;border:1px dashed #98a2b3;border-radius:8px;touch-action:none;background:linear-gradient(transparent calc(80% - 1px),#d0d5dd calc(80% - 1px),#d0d5dd 80%,transparent 80%);cursor:crosshair"></canvas>
 <div id="sigMsg" style="color:#b42318;font-size:13px;min-height:18px"></div>
 <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="sigClear">Cancella</button><button type="button" id="sigCancel">Annulla</button><button type="button" id="sigOk" style="background:#1d4ed8;color:#fff;border-color:#1d4ed8">Applica</button></div></div></div>
+<button id="pvClose" type="button" aria-label="Chiudi anteprima">✕ Chiudi anteprima</button>
 <div id="login" style="display:none;position:fixed;inset:0;background:#f4f6fa;z-index:100;align-items:center;justify-content:center;padding:16px">
 <form id="loginForm" autocomplete="on" style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;width:min(380px,100%);display:grid;gap:8px">
 <h2 style="margin:0 0 4px;color:var(--b)">Rapportino SAIE</h2>
@@ -63008,6 +63009,15 @@ body.phone input[type=text],body.phone input[type=date],body.phone textarea,body
   }
   document.addEventListener("input", (e) => {
     if (e.target.closest("#form")) schedule();
+  });
+  var closePv = () => {
+    document.body.classList.remove("showpv");
+    $("#pvBtn").textContent = "Anteprima";
+    window.scrollTo(0, 0);
+  };
+  $("#pvClose").onclick = closePv;
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("showpv")) closePv();
   });
   $("#pvBtn").onclick = () => {
     document.body.classList.toggle("showpv");

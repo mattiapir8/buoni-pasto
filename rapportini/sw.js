@@ -1,6 +1,6 @@
 // Service worker dei rapportini: l'app si apre anche senza rete (i dati restano sul dispositivo e si risalvano al ritorno della rete).
 // Le chiamate a Supabase non vengono mai messe in cache.
-const CACHE = "rapportini-v1";
+const CACHE = "rapportini-v2";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
